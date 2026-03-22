@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watch Control</title>
+
+<style>
+body {
+  font-family: sans-serif;
+  background: black;
+  color: white;
+  text-align: center;
+}
+
+button, select {
+  width: 90%;
+  padding: 12px;
+  margin: 6px;
+  font-size: 16px;
+  border-radius: 12px;
+}
+
+.red { background: #ff4444; }
+.green { background: #44ff44; color:black; }
+.blue { background: #4488ff; }
+</style>
+</head>
+
+<body>
+
+<h3>🖨️ Printer</h3>
+<button class="green" onclick="cmd('pause')">⏸ Pause</button>
+<button class="red" onclick="cmd('cancel')">❌ Stop</button>
+<button class="blue" onclick="home()">🏠 Home</button>
+
+<h3>📂 Files</h3>
+<select id="files"></select>
+<button class="green" onclick="startPrint()">▶️ Start</button>
+
+<h3>🔥 Heat</h3>
+<button class="blue" onclick="heat(200,60)">PLA</button>
+<button class="blue" onclick="heat(0,0)">Cool</button>
+
+<h3>🧵 Extrude</h3>
+<button onclick="extrude(5)">+5</button>
+<button onclick="extrude(-5)">-5</button>
+
+<h3>📷 Cam</h3>
+<img id="cam" width="100%">
+
+<script>
+const API = "WKJkWzLbh6QI1_rFz1VFacjQYrkh-g2lraBCwczzOA4";
+const URL = "https://shared-1QTR9D0Q6IWNZNCEHQFS4JPVLTAOQ8S9.octoeverywhere.com";
+
+// ---------- BASIC COMMANDS ----------
+function cmd(action) {
+  fetch(URL + "/api/job", {
+    method: "POST",
+    headers: {
+      "X-Api-Key": API,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ command: action })
+  });
+}
+
+function home() {
+  fetch(URL + "/api/printer/printhead", {
+    method: "POST",
+    headers: {
+      "X-Api-Key": API,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      command: "home",
+      axes: ["x","y","z"]
+    })
+  });
+}
+
+function heat(tool, bed) {
+  fetch(URL + "/api/printer/command", {
+    method: "POST",
+    headers: {
+      "X-Api-Key": API,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      command: "target",
+      targets: { tool0: tool, bed: bed }
+    })
+  });
+}
+
+function extrude(amount) {
+  fetch(URL + "/api/printer/extrude", {
+    method: "POST",
+    headers: {
+      "X-Api-Key": API,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ amount: amount })
+  });
+}
+
+// ---------- FILE LIST ----------
+function loadFiles() {
+  fetch(URL + "/api/files", {
+    headers: { "X-Api-Key": API }
+  })
+  .then(res => res.json())
+  .then(data => {
+    let select = document.getElementById("files");
+    select.innerHTML = "";
+
+    data.files.forEach(file => {
+      if(file.type === "machinecode") {
+        let opt = document.createElement("option");
+        opt.value = file.path;
+        opt.text = file.name;
+        select.appendChild(opt);
+      }
+    });
+  });
+}
+
+// ---------- START PRINT ----------
+function startPrint() {
+  let file = document.getElementById("files").value;
+
+  fetch(URL + "/api/files/local/" + file, {
+    method: "POST",
+    headers: {
+      "X-Api-Key": API,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      command: "select",
+      print: true
+    })
+  });
+}
+
+// ---------- WEBCAM ----------
+function updateCam() {
+  document.getElementById("cam").src =
+    URL + "/webcam/?action=snapshot&t=" + new Date().getTime();
+}
+
+setInterval(updateCam, 2000);
+updateCam();
+
+// ---------- INIT ----------
+loadFiles();
+
+</script>
+
+</body>
+</html></html>
